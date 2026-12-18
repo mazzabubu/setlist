@@ -53,11 +53,12 @@ svg{width:22px;height:22px;fill:currentColor;vertical-align:middle}
 
 <style>
 #main{flex:1;display:flex;min-height:0;position:relative;overflow:hidden}
-#side{width:340px;flex:none;display:flex;flex-direction:column;background:var(--pan);border-right:1px solid var(--line);min-height:0}
+#side{width:var(--sw,min(320px,42vw));flex:none;display:flex;flex-direction:column;background:var(--pan);border-right:1px solid var(--line);min-height:0;position:relative}
+#grip{position:absolute;top:0;bottom:0;right:-7px;width:14px;cursor:col-resize;touch-action:none;z-index:3}
+#grip::after{content:'';position:absolute;top:50%;left:5px;width:4px;height:48px;margin-top:-24px;border-radius:2px;background:var(--line)}
+body.overlay #grip{display:none}
 body.noside #side{display:none}
 body.overlay #side{position:absolute;inset:0 auto 0 0;width:min(92vw,380px);z-index:5;box-shadow:0 0 40px #000a}
-@media(max-width:900px){body:not(.overlay) #side{width:min(300px,42vw)}}
-@media(max-width:600px){body:not(.overlay) #side .list .t{font-size:15px}body:not(.overlay) #side .list li{min-height:46px}body:not(.overlay) .list .n,body:not(.overlay) .list .h{display:none}}
 .tabs{display:flex;gap:6px;padding:8px 8px 4px}.tabs button{flex:1}
 #setsBar{display:flex;gap:6px;padding:4px 8px 8px}
 #bSets{flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left}
@@ -69,27 +70,31 @@ body.overlay #side{position:absolute;inset:0 auto 0 0;width:min(92vw,380px);z-in
 #setsDrop button small{color:var(--dim)}
 #setsDrop button.cur{border-color:var(--acc);color:var(--acc)}
 .list{list-style:none;margin:0;padding:0 8px 16px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
-.list li{display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 6px;margin-bottom:4px;background:var(--pan2);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.list li{display:flex;align-items:center;gap:6px;min-height:48px;padding:4px 6px 4px 8px;margin-bottom:4px;background:var(--pan2);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .list li.cur{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
 .list li.nxt{border-color:var(--yel)}
 .list li.drag{opacity:.85;border-color:var(--red);box-shadow:0 6px 20px #000c}
-.list .t{flex:1;font-size:18px;overflow:hidden}
-.list .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list .t small{color:var(--dim);font-size:13px}
-.list .n{color:var(--dim);width:24px;text-align:right;font-variant-numeric:tabular-nums}
-.list .h{touch-action:none;cursor:grab;color:var(--dim);background:none;border:0}
-.list .x{background:none;border:0;color:var(--dim)}
+.list .t{flex:1;font-size:var(--lf,16px);overflow:hidden}
+.list .t b{font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.list .t small{display:block;color:var(--dim);font-size:.78em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .n{color:var(--dim);min-width:1.4em;text-align:right;font-size:.85em;font-variant-numeric:tabular-nums}
+.list .h,.list .x{display:none;min-width:34px;padding:0;background:none;border:0;color:var(--dim)}
+.list .h{touch-action:none;cursor:grab}
+body.editset #setList .h,body.editset #setList .x{display:inline-block}
+#bEditSet.on{background:var(--red);border-color:var(--red);color:#fff}
+.list .add{min-width:40px;padding:0}
 .au{color:var(--acc);font-size:13px;white-space:nowrap}
 .hint{color:var(--dim);font-size:14px;padding:4px 12px}
 </style>
 <div id="main">
   <aside id="side">
+    <div id="grip" aria-hidden="true"></div>
     <div class="tabs"><button id="tSet" class="on">Scaletta</button><button id="tLib">Libreria</button></div>
-    <div id="setsBar"><button id="bSets" aria-expanded="false"><span id="setName">—</span><i>▾</i></button><button id="bSetMenu" aria-label="Gestisci scalette">···</button></div>
+    <div id="setsBar"><button id="bSets" aria-expanded="false"><span id="setName">—</span><i>▾</i></button><button id="bEditSet" aria-label="Riordina o togli brani">✎</button><button id="bSetMenu" aria-label="Gestisci scalette">···</button></div>
     <div id="setsDrop" hidden></div>
     <div id="pSet" style="display:flex;flex-direction:column;flex:1;min-height:0">
       <ol class="list" id="setList"></ol>
-      <p class="hint" id="setHint">Scaletta vuota: vai in Libreria e tocca + sui brani da aggiungere. Trascina ≡ per riordinare.</p>
+      <p class="hint" id="setHint">Scaletta vuota: vai in Libreria e tocca + sui brani da aggiungere. Per riordinare o togliere brani tocca ✎.</p>
     </div>
     <div id="pLib" hidden style="flex-direction:column;flex:1;min-height:0">
       <div class="row" style="display:flex;gap:6px;padding:0 8px 8px"><input id="q" type="search" placeholder="Cerca brano" style="flex:1"><button id="bSort">A–Z</button><button id="bNew">+ Nuovo</button></div>
@@ -127,7 +132,7 @@ body #lyrText[data-font=caps]{font-family:system-ui,-apple-system,Roboto,sans-se
 #bar .tp{font-size:20px;min-width:56px}@media(max-width:600px){#bar .tp{min-width:46px;padding:0 6px}}
 #bPlay{min-width:72px;background:var(--acc);color:#04151a;border-color:var(--acc)}
 #bLoop.on{background:#7b5cff;border-color:#7b5cff;color:#fff}
-#pos{flex:1 1 160px;height:44px}
+#pos{flex:1 1 90px;height:44px}@media(max-width:1000px){#bar .tp{min-width:50px;padding:0 8px}#bar{gap:5px}}
 .grp{display:flex;align-items:center;gap:4px}
 #spd{min-width:34px;text-align:center;color:var(--dim);font-variant-numeric:tabular-nums}
 </style>
@@ -259,6 +264,7 @@ th{color:var(--dim);font-weight:500;font-size:13px}
   <div class="menu">
     <label class="fld">Elenco brani<select id="pPanel"><option value="side">Affiancato al testo</option><option value="overlay">A scomparsa (testo a tutto schermo)</option></select></label>
     <p class="note" style="margin:0">Tocca il testo sul palco per mostrare o nascondere l'elenco brani.</p>
+    <label class="fld">Grandezza titoli nell'elenco<select id="pLf"><option value="13">Piccola</option><option value="15">Media</option><option value="17">Grande</option><option value="20">Molto grande</option></select></label>
     <label><input type="checkbox" id="pMono"> Carattere a larghezza fissa (per allineare gli accordi)</label>
     <label><input type="checkbox" id="pChords"> Colora gli accordi in automatico</label>
     <label class="fld">Colore accordi<select id="pChordCol"><option value="#f2c94c">Giallo</option><option value="#ff922b">Arancio</option><option value="#4dabf7">Blu</option><option value="#51cf66">Verde</option><option value="#ff5a5f">Rosso</option><option value="#b197fc">Viola</option></select></label>
@@ -300,7 +306,7 @@ const DB={
 
 /* ---------- stato ---------- */
 const ACTS=[['down','Pagina giù'],['up','Pagina su'],['next','Brano successivo'],['prev','Brano precedente'],['play','Play / Pausa'],['rew','Indietro 10 s'],['ff','Avanti 10 s'],['loop','Loop on/off'],['auto','Scorrimento automatico on/off']];
-const DEF={keys:{down:['PageDown','ArrowDown','ArrowRight'],up:['PageUp','ArrowUp','ArrowLeft'],next:['n'],prev:['p'],play:[' '],rew:[],ff:[],loop:['l'],auto:['a']},midi:{},font:28,mono:true,chords:true,chordCol:'#f2c94c',autoPlay:false,bg:'dark',panel:'side',set:null,sort:'az',vol:1};
+const DEF={keys:{down:['PageDown','ArrowDown','ArrowRight'],up:['PageUp','ArrowUp','ArrowLeft'],next:['n'],prev:['p'],play:[' '],rew:[],ff:[],loop:['l'],auto:['a']},midi:{},font:28,lf:15,sideW:0,mono:true,chords:true,chordCol:'#f2c94c',autoPlay:false,bg:'dark',panel:'side',set:null,sort:'az',vol:1};
 let P;try{P=Object.assign({},DEF,JSON.parse(localStorage.getItem('sl.prefs')||'{}'))}catch(e){P={...DEF}}
 P.keys=Object.assign({},DEF.keys,P.keys);P.midi=P.midi||{};
 const saveP=()=>{try{localStorage.setItem('sl.prefs',JSON.stringify(P))}catch(e){}};
@@ -324,7 +330,7 @@ function fmtLyr(t){
 }
 
 /* ---------- rendering ---------- */
-function applyLook(){const b=document.body.classList;b.toggle('mono',P.mono);b.remove('ocean','light');if(P.bg!=='dark')b.add(P.bg);b.toggle('overlay',P.panel==='overlay');$('lyrText').style.fontSize=P.font+'px';document.documentElement.style.setProperty('--chord',P.chordCol)}
+function applyLook(){const b=document.body.classList;b.toggle('mono',P.mono);b.remove('ocean','light');if(P.bg!=='dark')b.add(P.bg);b.toggle('overlay',P.panel==='overlay');$('lyrText').style.fontSize=P.font+'px';const de=document.documentElement.style;de.setProperty('--chord',P.chordCol);de.setProperty('--lf',P.lf+'px');if(P.sideW)de.setProperty('--sw',P.sideW+'px')}
 function nextIdx(){const s=curSet();if(!s||cur.idx<0)return -1;return cur.idx+1<s.songs.length?cur.idx+1:-1}
 function renderSets(){
   const s=curSet();$('setName').textContent=s?s.name+' ('+s.songs.length+')':'—';
@@ -546,6 +552,10 @@ $('setsDrop').addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.dataset.set==='+new'){drop(false);$('sNew').click();return}
   P.set=b.dataset.set;saveP();cur.idx=-1;drop(false);tab('set');render()});
 $('bSetMenu').onclick=()=>$('dSet').showModal();
+$('bEditSet').onclick=()=>{const on=document.body.classList.toggle('editset');$('bEditSet').classList.toggle('on',on);if(on){tab('set');toast('Trascina ≡ per riordinare, ✕ per togliere. Tocca ✎ per finire.')}};
+{const gp=$('grip');let gx=null;gp.addEventListener('pointerdown',e=>{gx=e.clientX;gp.setPointerCapture(e.pointerId);e.preventDefault()});
+ gp.addEventListener('pointermove',e=>{if(gx===null)return;const r=$('side').getBoundingClientRect();P.sideW=Math.round(Math.max(170,Math.min(innerWidth*.65,e.clientX-r.left)));document.documentElement.style.setProperty('--sw',P.sideW+'px')});
+ const up=()=>{if(gx!==null){gx=null;saveP()}};gp.addEventListener('pointerup',up);gp.addEventListener('pointercancel',up)}
 $('sNew').onclick=async()=>{$('dSet').close();const n=await ask('Nome della nuova scaletta','Serata '+new Date().toLocaleDateString('it-IT'));if(!n)return;const s={id:uid(),name:n,songs:[]};sets.push(s);await saveSet(s);P.set=s.id;saveP();cur.idx=-1;tab('set');render()};
 $('sRen').onclick=async()=>{$('dSet').close();const s=curSet();if(!s)return;const n=await ask('Nuovo nome',s.name);if(!n)return;s.name=n;await saveSet(s);renderSets()};
 $('sDup').onclick=async()=>{$('dSet').close();const s=curSet();if(!s)return;const c={id:uid(),name:s.name+' (copia)',songs:[...s.songs]};sets.push(c);await saveSet(c);P.set=c.id;saveP();cur.idx=-1;render()};
@@ -589,11 +599,12 @@ $('fImp').onchange=async()=>{try{const d=JSON.parse(await $('fImp').files[0].tex
 $('bMenu').onclick=()=>document.body.classList.toggle('noside');
 $('stage').addEventListener('click',()=>{const sel=window.getSelection&&String(getSelection());if(sel)return;document.body.classList.toggle('noside')});
 $('bEdit').onclick=()=>cur.id?openEdit(cur.id):toast('Scegli prima un brano');
-$('bPrefs').onclick=()=>{renderMap();$('pMono').checked=P.mono;$('pChords').checked=P.chords;$('pChordCol').value=P.chordCol;$('pAutoPlay').checked=P.autoPlay;$('pBg').value=P.bg;$('pPanel').value=P.panel;$('dPrefs').showModal()};
+$('bPrefs').onclick=()=>{renderMap();$('pMono').checked=P.mono;$('pLf').value=P.lf;$('pChords').checked=P.chords;$('pChordCol').value=P.chordCol;$('pAutoPlay').checked=P.autoPlay;$('pBg').value=P.bg;$('pPanel').value=P.panel;$('dPrefs').showModal()};
 $('dPrefs').addEventListener('close',()=>{learn=null});
 $('pMono').onchange=()=>{P.mono=$('pMono').checked;saveP();applyLook()};
 $('pChords').onchange=()=>{P.chords=$('pChords').checked;saveP();showSong()};
 $('pChordCol').onchange=()=>{P.chordCol=$('pChordCol').value;saveP();applyLook()};
+$('pLf').onchange=()=>{P.lf=+$('pLf').value;saveP();applyLook()};
 $('pAutoPlay').onchange=()=>{P.autoPlay=$('pAutoPlay').checked;saveP()};
 $('pBg').onchange=()=>{P.bg=$('pBg').value;saveP();applyLook()};
 $('pPanel').onchange=()=>{P.panel=$('pPanel').value;saveP();document.body.classList.remove('noside');applyLook()};
