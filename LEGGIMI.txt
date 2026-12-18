@@ -1,0 +1,21 @@
+SETLIST LIVE - come metterla online e usarla offline
+=====================================================
+
+Questi 5 file vanno messi insieme in una cartella su un indirizzo web (https):
+  index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png
+
+Modo gratuito consigliato: GitHub Pages
+1. Crea un account su github.com
+2. Nuovo repository (es. "setlist"), pubblico
+3. "Add file" > "Upload files": carica i 5 file, poi "Commit"
+4. Settings > Pages > Branch: main, cartella / (root) > Save
+5. Dopo un minuto l'app e' su https://TUONOME.github.io/setlist/
+
+Installazione
+- Android (Chrome): apri l'indirizzo > menu ⋮ > "Installa app" / "Aggiungi a schermata Home"
+- iPad (Safari): apri l'indirizzo > Condividi > "Aggiungi alla schermata Home"
+Dopo la prima apertura funziona anche senza rete.
+
+Nota: testi, scalette e audio restano salvati sul singolo dispositivo.
+Per passarli all'altro dispositivo: File > Esporta backup (testi e scalette)
+e reimporta gli audio con File > Importa audio.
