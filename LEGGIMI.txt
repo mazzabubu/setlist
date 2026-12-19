@@ -1,8 +1,11 @@
 SETLIST LIVE - come metterla online e usarla offline
 =====================================================
 
-Questi 5 file vanno messi insieme in una cartella su un indirizzo web (https):
-  index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png
+Tutti i file dello zip vanno messi insieme nel repository GitHub:
+  index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png,
+  pdf.min.js, pdf.worker.min.js (lettura PDF),
+  ss.js, spessasynth_processor.min.js (sintetizzatore MIDI),
+  GeneralUser-GS.sf3 e GeneralUser-GS-LICENSE.txt (suoni General MIDI)
 
 Modo gratuito consigliato: GitHub Pages
 1. Crea un account su github.com
