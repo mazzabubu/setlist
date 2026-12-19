@@ -81,6 +81,7 @@ body.overlay #side{position:absolute;inset:0 auto 0 0;width:min(92vw,380px);z-in
 .list .h,.list .x{display:none;min-width:34px;padding:0;background:none;border:0;color:var(--dim)}
 .list .h{touch-action:none;cursor:grab}
 body.editset #setList .h,body.editset #setList .x{display:inline-block}
+.list .del{display:none;min-width:auto;padding:0 10px;color:#fff;background:var(--red);border-color:var(--red);font-size:14px}body.editset #libList .del{display:inline-block}body.editset #libList .add{display:none}
 #bEditSet.on{background:var(--red);border-color:var(--red);color:#fff}
 .list .add{min-width:40px;padding:0}
 .au{color:var(--acc);font-size:13px;white-space:nowrap}
@@ -116,7 +117,7 @@ body #lyrText[data-font=caps]{font-family:system-ui,-apple-system,Roboto,sans-se
 #lyrText .k{color:var(--chord,#f2c94c);font-weight:700}
 #lyrText mark{background:#f2c94c;color:#111;border-radius:3px;padding:0 2px}
 #lyrText .big{font-size:1.4em}#lyrText .small{font-size:.75em}
-#lyrText .kl{margin:.15em 0;min-height:1.35em}#lyrText .kl span{opacity:.55}#lyrText .kl span.on{opacity:1;color:var(--acc)}#lyrText .kl.cur span{opacity:.85}#lyrText .kl.cur span.on{opacity:1}
+#lyrText .kl{margin:.15em 0;min-height:1.35em;opacity:.5;transition:opacity .2s}#lyrText .kl.cur,#lyrText .kl.cur+.kl{opacity:1}#lyrText .kl span.on{color:var(--karc,#ffd43b);text-shadow:0 0 1px currentColor}#lyrText .kl.cur{font-weight:700}
 #lyrText .kinfo{color:var(--dim);font-size:.6em;margin-bottom:.6em}
 #imgs img{display:block;width:100%;height:auto;margin:16px 0;border-radius:6px;background:#fff}
 .tags{position:absolute;right:12px;top:10px;display:flex;gap:6px}
@@ -142,6 +143,7 @@ body #lyrText[data-font=caps]{font-family:system-ui,-apple-system,Roboto,sans-se
   <button class="tp" id="bPrev" aria-label="Brano precedente">⏮</button>
   <button class="tp" id="bRew" aria-label="Indietro 10 secondi">«</button>
   <button class="tp" id="bPlay" aria-label="Play / Pausa">▶</button>
+  <button class="tp" id="bStop" aria-label="Stop">■</button>
   <button class="tp" id="bFf" aria-label="Avanti 10 secondi">»</button>
   <button class="tp" id="bNext" aria-label="Brano successivo">⏭</button>
   <button id="bLoop">Loop</button><button id="bMix" hidden>Mix</button>
@@ -284,6 +286,7 @@ th{color:var(--dim);font-weight:500;font-size:13px}
     <label class="fld">Colore accordi<select id="pChordCol"><option value="#f2c94c">Giallo</option><option value="#ff922b">Arancio</option><option value="#4dabf7">Blu</option><option value="#51cf66">Verde</option><option value="#ff5a5f">Rosso</option><option value="#b197fc">Viola</option></select></label>
     <label><input type="checkbox" id="pAutoPlay"> Avvia lo scorrimento automatico insieme al Play</label>
     <label><input type="checkbox" id="pKar"> Testo che scorre (karaoke) per i file KAR e MIDI con testo</label>
+    <label class="fld">Colore del cantato (karaoke)<select id="pKarCol"><option value="#ffd43b">Giallo</option><option value="#ff5a5f">Rosso</option><option value="#4dabf7">Azzurro</option><option value="#51cf66">Verde</option></select></label>
     <label class="fld">Sfondo del testo<select id="pBg"><option value="dark">Scuro</option><option value="ocean">Blu-verde</option><option value="light">Chiaro</option></select></label>
   </div>
   <h3>Suoni MIDI (SoundFont)</h3>
@@ -335,8 +338,8 @@ const DB={
 };
 
 /* ---------- stato ---------- */
-const ACTS=[['down','Pagina giù'],['up','Pagina su'],['next','Brano successivo'],['prev','Brano precedente'],['play','Play / Pausa'],['rew','Indietro 10 s'],['ff','Avanti 10 s'],['loop','Loop on/off'],['mix','Apri/chiudi mixer MIDI'],['auto','Scorrimento automatico on/off']];
-const DEF={keys:{down:['PageDown','ArrowDown','ArrowRight'],up:['PageUp','ArrowUp','ArrowLeft'],next:['n'],prev:['p'],play:[' '],rew:[],ff:[],loop:['l'],auto:['a']},midi:{},font:28,lf:15,kar:true,sideW:0,mono:true,chords:true,chordCol:'#f2c94c',autoPlay:false,bg:'dark',panel:'side',set:null,sort:'az',vol:1};
+const ACTS=[['down','Pagina giù'],['up','Pagina su'],['next','Brano successivo'],['prev','Brano precedente'],['play','Play / Pausa'],['stop','Stop (torna all\'inizio)'],['rew','Indietro 10 s'],['ff','Avanti 10 s'],['loop','Loop on/off'],['mix','Apri/chiudi mixer MIDI'],['auto','Scorrimento automatico on/off']];
+const DEF={keys:{down:['PageDown','ArrowDown','ArrowRight'],up:['PageUp','ArrowUp','ArrowLeft'],next:['n'],prev:['p'],play:[' '],rew:[],ff:[],loop:['l'],auto:['a']},midi:{},font:28,lf:15,kar:true,karCol:'#ffd43b',sideW:0,mono:true,chords:true,chordCol:'#f2c94c',autoPlay:false,bg:'dark',panel:'side',set:null,sort:'az',vol:1};
 let P;try{P=Object.assign({},DEF,JSON.parse(localStorage.getItem('sl.prefs')||'{}'))}catch(e){P={...DEF}}
 P.keys=Object.assign({},DEF.keys,P.keys);P.midi=P.midi||{};
 const saveP=()=>{try{localStorage.setItem('sl.prefs',JSON.stringify(P))}catch(e){}};
@@ -360,7 +363,7 @@ function fmtLyr(t){
 }
 
 /* ---------- rendering ---------- */
-function applyLook(){const b=document.body.classList;b.toggle('mono',P.mono);b.remove('ocean','light');if(P.bg!=='dark')b.add(P.bg);b.toggle('overlay',P.panel==='overlay');$('lyrText').style.fontSize=P.font+'px';const de=document.documentElement.style;de.setProperty('--chord',P.chordCol);de.setProperty('--lf',P.lf+'px');if(P.sideW)de.setProperty('--sw',P.sideW+'px')}
+function applyLook(){const b=document.body.classList;b.toggle('mono',P.mono);b.remove('ocean','light');if(P.bg!=='dark')b.add(P.bg);b.toggle('overlay',P.panel==='overlay');$('lyrText').style.fontSize=P.font+'px';const de=document.documentElement.style;de.setProperty('--chord',P.chordCol);de.setProperty('--lf',P.lf+'px');de.setProperty('--karc',P.karCol);if(P.sideW)de.setProperty('--sw',P.sideW+'px')}
 function nextIdx(){const s=curSet();if(!s||cur.idx<0)return -1;return cur.idx+1<s.songs.length?cur.idx+1:-1}
 function renderSets(){
   const s=curSet();$('setName').textContent=s?s.name+' ('+s.songs.length+')':'—';
@@ -373,7 +376,7 @@ function renderLib(){
   const q=norm($('q').value||'');let arr=[...songs.values()].filter(g=>!q||norm(g.title+g.artist).includes(q));
   arr.sort((a,b)=>P.sort==='az'?a.title.localeCompare(b.title,'it'):b.title.localeCompare(a.title,'it'));
   $('bSort').textContent=P.sort==='az'?'A–Z':'Z–A';
-  $('libList').innerHTML=arr.map(g=>`<li data-id="${esc(g.id)}" class="${cur.id===g.id?'cur':''}"><span class="t"><b>${esc(g.title)}</b><small>${esc(g.artist||'')}</small></span><span class="au">${g.hasAudio?(g.isMidi?'MIDI':'♪'):''}${g.imgCount?' ▣':''}</span><button class="add" aria-label="Aggiungi alla scaletta">+</button></li>`).join('')||'<li class="hint" style="cursor:default">Nessun brano. Usa File › Importa testi oppure + Nuovo.</li>';
+  $('libList').innerHTML=arr.map(g=>`<li data-id="${esc(g.id)}" class="${cur.id===g.id?'cur':''}"><span class="t"><b>${esc(g.title)}</b><small>${esc(g.artist||'')}</small></span><span class="au">${g.hasAudio?(g.isMidi?'MIDI':'♪'):''}${g.imgCount?' ▣':''}</span><button class="add" aria-label="Aggiungi alla scaletta">+</button><button class="del">Elimina</button></li>`).join('')||'<li class="hint" style="cursor:default">Nessun brano. Usa File › Importa testi oppure + Nuovo.</li>';
 }
 const render=()=>{renderSets();renderLib();showNext()};
 function showNext(){const s=curSet(),i=nextIdx(),g=i>=0&&songs.get(s.songs[i]);$('sNext').textContent=g?'· Prossimo ▸ '+g.title:(cur.idx>=0&&s&&cur.idx===s.songs.length-1?'· Ultimo brano':'')}
@@ -466,12 +469,12 @@ function kUpdate(t){if(!kSyl.length)return;let n=kN;
   if(ln!==kLine){if(kLine)kLine.classList.remove('cur');ln.classList.add('cur');kLine=ln;lyr.scrollTo({top:Math.max(0,ln.offsetTop-lyr.clientHeight*.3),behavior:'smooth'})}}
 const karOn=()=>au===midiEng&&P.kar&&curMidi&&curMidi.hasLyr&&kSyl.length>0;
 class MidiEng{
-  constructor(){this.ok=false;this.playing=false;this.dur=0;this.ls=new Set()}
+  constructor(){this.ok=false;this.playing=false;this.dur=0;this.off=0;this.ls=new Set()}
   get duration(){return this.ok?this.dur:0}get paused(){return!this.playing}get src(){return this.ok}
-  get currentTime(){return this.ok?Math.min(seq.currentTime,this.dur):0}
-  set currentTime(v){if(!this.ok)return;seq.currentTime=Math.max(0,Math.min(v||0,this.dur));this.emit()}
+  get currentTime(){if(!this.ok)return 0;return this.playing?Math.min(seq.currentTime,this.dur):this.off}
+  set currentTime(v){if(!this.ok)return;v=Math.max(0,Math.min(v||0,this.dur));this.off=v;seq.currentTime=v;this.emit()}
   async play(){if(!this.ok)return;ensureCtx();if(actx.state!=='running')await actx.resume();seq.play();this.playing=true;this.emit();requestAnimationFrame(mon)}
-  pause(){if(!this.ok||!this.playing)return;seq.pause();this.playing=false;this.emit()}
+  pause(){if(!this.ok||!this.playing)return;this.off=Math.min(seq.currentTime,this.dur);seq.pause();this.playing=false;this.emit()}
   setLoop(){}clear(){if(this.ok&&seq){try{seq.pause();synth.stopAll(true)}catch(e){}}this.ok=false;this.playing=false;this.emit()}
   on(f){this.ls.add(f)}emit(){this.ls.forEach(f=>f())}
 }
@@ -486,7 +489,7 @@ async function loadMidi(blob,g,tok){
   await new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};seq.eventHandler.addEvent('songChange','sl-load',fin);seq.loadNewSongList([{binary:ab,fileName:(g.audioName||g.title+'.mid')}]);
     const chk=setInterval(()=>{if(seq.midiData){clearInterval(chk);fin()}},100);setTimeout(()=>{clearInterval(chk);fin()},6000)});
   if(tok!==loadTok)return false;
-  try{seq.pause()}catch(e){}midiEng.dur=seq.duration||curMidi.dur;midiEng.ok=true;midiEng.playing=false;
+  try{seq.pause()}catch(e){}midiEng.dur=seq.duration||curMidi.dur;midiEng.ok=true;midiEng.playing=false;midiEng.off=0;
   applyMix(g.mix||defMix());seq.currentTime=fx(g).trimStart||0;return true}
 
 /* mixer */
@@ -539,8 +542,11 @@ async function play(){
   if(!cur.id){toast('Scegli prima un brano');return}
   try{ensureCtx();if(actx.state!=='running')actx.resume()}catch(e){}
   if(!au.src){if(P.autoPlay)toggleAuto();else toast(songs.get(cur.id)?.hasAudio?'Audio in caricamento, riprova tra un attimo':'Questo brano non ha audio');return}
-  if(au.paused){const g=fx(songs.get(cur.id));if(au.currentTime<g.trimStart||au.currentTime>=endOf(g)-0.05)au.currentTime=g.trimStart;applyGain();try{await au.play();if(P.autoPlay&&!auto)toggleAuto()}catch(e){toast('Audio non riproducibile')}}else au.pause();
+  if(au.paused){const g=fx(songs.get(cur.id));if(au.currentTime<g.trimStart||au.currentTime>=endOf(g)-0.05)au.currentTime=g.trimStart;applyGain();try{await au.play();if(P.autoPlay&&!auto&&!karOn())toggleAuto()}catch(e){toast('Audio non riproducibile')}}else{au.pause();if(P.autoPlay)stopAuto()}
 }
+function stopAll(){au.pause();stopAuto();const g=fx(songs.get(cur.id));if(au.src)au.currentTime=g.trimStart||0;
+  if(karOn()){kN=0;kLine=null;kSyl.forEach(s=>{s.el.classList.remove('on')});document.querySelectorAll('#lyrText .kl.cur').forEach(l=>l.classList.remove('cur'))}
+  lyr.scrollTo({top:0});upTime()}
 let seeking=false;
 function upTime(){if(karOn())kUpdate(au.currentTime);const d=au.duration||0;$('clock').textContent=d?fmt(au.currentTime)+' / '+fmt(d):'00:00';if(!seeking)$('pos').value=d?Math.round(au.currentTime/d*1000):0;$('bPlay').textContent=au.paused?'▶':'❚❚'}
 audioEng.on(upTime);midiEng.on(upTime);
@@ -550,7 +556,7 @@ const skip=s=>{const g=fx(songs.get(cur.id));if(au.duration){au.currentTime=Math
 const lyr=$('lyr');let auto=false,last=0,acc=0;
 function page(dir){lyr.scrollBy({top:dir*lyr.clientHeight*0.8,behavior:'smooth'})}
 function tick(t){if(!auto)return;const g=songs.get(cur.id);const v=(g&&g.speed)||20;if(last)acc+=v*(t-last)/1000;last=t;if(acc>=1){const n=Math.floor(acc);lyr.scrollTop+=n;acc-=n}requestAnimationFrame(tick)}
-function toggleAuto(){auto=!auto;last=0;acc=0;$('bAuto').classList.toggle('on',auto);$('autoTag').hidden=!auto;if(auto)requestAnimationFrame(tick)}
+function toggleAuto(){if(!auto&&karOn()){toast('Nel karaoke il testo scorre da solo, insieme alla musica');return}auto=!auto;last=0;acc=0;$('bAuto').classList.toggle('on',auto);$('autoTag').hidden=!auto;if(auto)requestAnimationFrame(tick)}
 function stopAuto(){if(auto)toggleAuto()}
 async function speed(d){const g=songs.get(cur.id);if(!g)return;g.speed=Math.max(2,Math.min(200,(g.speed||20)+d));$('spd').textContent=g.speed;await DB.put('songs',g)}
 
@@ -560,7 +566,7 @@ function step(dir){
   if(s&&s.songs.length&&(cur.idx>=0||!cur.id)){let i=cur.idx+dir;if(i<0||i>=s.songs.length){toast(dir>0?'Fine scaletta':'Inizio scaletta');return}loadSong(s.songs[i],i);return}
   const arr=[...songs.values()].sort((a,b)=>a.title.localeCompare(b.title,'it'));const i=arr.findIndex(g=>g.id===cur.id)+dir;if(arr[i])loadSong(arr[i].id,-1);
 }
-const DO={down:()=>page(1),up:()=>page(-1),next:()=>step(1),prev:()=>step(-1),play,rew:()=>skip(-10),ff:()=>skip(10),loop:toggleLoop,mix:()=>{if($('dMix').open)$('dMix').close();else openMix()},auto:toggleAuto};
+const DO={down:()=>page(1),up:()=>page(-1),next:()=>step(1),prev:()=>step(-1),play,stop:stopAll,rew:()=>skip(-10),ff:()=>skip(10),loop:toggleLoop,mix:()=>{if($('dMix').open)$('dMix').close();else openMix()},auto:toggleAuto};
 
 /* ---------- schermo sempre acceso ---------- */
 let wl=null;async function lock(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
@@ -693,10 +699,11 @@ $('eSave').onclick=async()=>{
   if(cur.id===g.id){if(edAudio!==undefined)await loadSong(g.id,cur.idx);else{await showSong();setLoop(g.loopB>g.loopA&&(g.loopOn||loopOn));applyGain()}}
   render();
 };
-$('eDel').onclick=async()=>{if(!await ask('Eliminare questo brano da libreria e scalette? Non si può annullare.'))return;
-  songs.delete(edId);await DB.del('songs',edId);await DB.del('audio',edId);await DB.del('img',edId);
-  for(const s of sets){const n=s.songs.filter(x=>x!==edId);if(n.length!==s.songs.length){s.songs=n;await DB.put('sets',s)}}
-  if(cur.id===edId){cur={id:null,idx:-1};au.clear();showSong()}$('dEdit').close();render()};
+async function delSong(id){
+  songs.delete(id);await DB.del('songs',id);await DB.del('audio',id);await DB.del('img',id);
+  for(const s of sets){const n=s.songs.filter(x=>x!==id);if(n.length!==s.songs.length){s.songs=n;await DB.put('sets',s)}}
+  if(cur.id===id){au.clear();cur={id:null,idx:-1};$('bMix').hidden=true;showSong()}render();toast('Brano eliminato')}
+$('eDel').onclick=async()=>{if(!await ask('Eliminare questo brano da libreria e scalette? Non si può annullare.'))return;$('dEdit').close();await delSong(edId)};
 
 /* ---------- scalette ---------- */
 const saveSet=s=>DB.put('sets',s);
@@ -706,7 +713,7 @@ $('setsDrop').addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.dataset.set==='+new'){drop(false);$('sNew').click();return}
   P.set=b.dataset.set;saveP();cur.idx=-1;drop(false);tab('set');render()});
 $('bSetMenu').onclick=()=>$('dSet').showModal();
-$('bEditSet').onclick=()=>{const on=document.body.classList.toggle('editset');$('bEditSet').classList.toggle('on',on);if(on){tab('set');toast('Trascina ≡ per riordinare, ✕ per togliere. Tocca ✎ per finire.')}};
+$('bEditSet').onclick=()=>{const on=document.body.classList.toggle('editset');$('bEditSet').classList.toggle('on',on);if(on)toast($('pLib').hidden?'Trascina ≡ per riordinare, ✕ per togliere dalla scaletta. Tocca ✎ per finire.':'Tocca Elimina per cancellare un brano dalla libreria. Tocca ✎ per finire.')};
 {const gp=$('grip');let gx=null;gp.addEventListener('pointerdown',e=>{gx=e.clientX;gp.setPointerCapture(e.pointerId);e.preventDefault()});
  gp.addEventListener('pointermove',e=>{if(gx===null)return;const r=$('side').getBoundingClientRect();P.sideW=Math.round(Math.max(170,Math.min(innerWidth*.65,e.clientX-r.left)));document.documentElement.style.setProperty('--sw',P.sideW+'px')});
  const up=()=>{if(gx!==null){gx=null;saveP()}};gp.addEventListener('pointerup',up);gp.addEventListener('pointercancel',up)}
@@ -727,6 +734,7 @@ sl.addEventListener('pointerup',endDrag);sl.addEventListener('pointercancel',end
 
 /* libreria */
 $('libList').addEventListener('click',async e=>{const li=e.target.closest('li[data-id]');if(!li)return;const id=li.dataset.id;
+  if(e.target.closest('.del')){const g=songs.get(id);if(await ask(`Eliminare «${g.title}» da libreria e scalette? Non si può annullare.`))await delSong(id);return}
   if(e.target.closest('.add')){const s=curSet();s.songs.push(id);await saveSet(s);render();toast(`Aggiunto a «${s.name}»`);return}loadSong(id,-1)});
 $('q').oninput=renderLib;$('bSort').onclick=()=>{P.sort=P.sort==='az'?'za':'az';saveP();renderLib()};
 $('bNew').onclick=()=>openEdit(uid());
@@ -753,17 +761,18 @@ $('fImp').onchange=async()=>{try{const d=JSON.parse(await $('fImp').files[0].tex
 $('bMenu').onclick=()=>document.body.classList.toggle('noside');
 $('stage').addEventListener('click',()=>{const sel=window.getSelection&&String(getSelection());if(sel)return;document.body.classList.toggle('noside')});
 $('bEdit').onclick=()=>cur.id?openEdit(cur.id):toast('Scegli prima un brano');
-$('bPrefs').onclick=()=>{renderMap();$('pMono').checked=P.mono;$('pKar').checked=P.kar;sfStat();$('pLf').value=P.lf;$('pChords').checked=P.chords;$('pChordCol').value=P.chordCol;$('pAutoPlay').checked=P.autoPlay;$('pBg').value=P.bg;$('pPanel').value=P.panel;$('dPrefs').showModal()};
+$('bPrefs').onclick=()=>{renderMap();$('pMono').checked=P.mono;$('pKar').checked=P.kar;$('pKarCol').value=P.karCol;sfStat();$('pLf').value=P.lf;$('pChords').checked=P.chords;$('pChordCol').value=P.chordCol;$('pAutoPlay').checked=P.autoPlay;$('pBg').value=P.bg;$('pPanel').value=P.panel;$('dPrefs').showModal()};
 $('dPrefs').addEventListener('close',()=>{learn=null});
 $('pMono').onchange=()=>{P.mono=$('pMono').checked;saveP();applyLook()};
 $('pChords').onchange=()=>{P.chords=$('pChords').checked;saveP();showSong()};
 $('pChordCol').onchange=()=>{P.chordCol=$('pChordCol').value;saveP();applyLook()};
 $('pLf').onchange=()=>{P.lf=+$('pLf').value;saveP();applyLook()};
 $('pKar').onchange=()=>{P.kar=$('pKar').checked;saveP();if(P.kar&&curMidi&&curMidi.hasLyr)renderKar();else{kSyl=[];showSong()}};
+$('pKarCol').onchange=()=>{P.karCol=$('pKarCol').value;saveP();applyLook()};
 $('pAutoPlay').onchange=()=>{P.autoPlay=$('pAutoPlay').checked;saveP()};
 $('pBg').onchange=()=>{P.bg=$('pBg').value;saveP();applyLook()};
 $('pPanel').onchange=()=>{P.panel=$('pPanel').value;saveP();document.body.classList.remove('noside');applyLook()};
-$('bPlay').onclick=play;$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);$('bRew').onclick=()=>skip(-10);$('bFf').onclick=()=>skip(10);$('bLoop').onclick=toggleLoop;
+$('bPlay').onclick=play;$('bStop').onclick=stopAll;$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);$('bRew').onclick=()=>skip(-10);$('bFf').onclick=()=>skip(10);$('bLoop').onclick=toggleLoop;
 $('bAuto').onclick=toggleAuto;$('bSlow').onclick=()=>speed(-2);$('bFast').onclick=()=>speed(2);
 $('bSmall').onclick=()=>{P.font=Math.max(14,P.font-2);saveP();applyLook()};$('bBig').onclick=()=>{P.font=Math.min(80,P.font+2);saveP();applyLook()};
 $('vVol').value=P.vol;$('vVol').oninput=()=>{P.vol=+$('vVol').value;saveP();applyGain()};
