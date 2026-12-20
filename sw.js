@@ -1,6 +1,6 @@
 // Setlist Live - service worker: salva l'app sul dispositivo per usarla offline
-const CACHE = 'setlist-live-v7';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './pdf.min.js', './pdf.worker.min.js', './ss.js', './spessasynth_processor.min.js'];
+const CACHE = 'setlist-live-v8';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './pdf.min.js', './pdf.worker.min.js', './ss.js', './spessasynth_processor.min.js', './st.js', './jszip.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

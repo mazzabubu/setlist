@@ -5,6 +5,7 @@ Tutti i file dello zip vanno messi insieme nel repository GitHub:
   index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png,
   pdf.min.js, pdf.worker.min.js (lettura PDF),
   ss.js, spessasynth_processor.min.js (sintetizzatore MIDI),
+  st.js (velocità e key senza cambiare intonazione), jszip.min.js (archivi),
   GeneralUser-GS.sf3 e GeneralUser-GS-LICENSE.txt (suoni General MIDI)
 
 Modo gratuito consigliato: GitHub Pages
