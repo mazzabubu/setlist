@@ -213,11 +213,11 @@ th{color:var(--dim);font-weight:500;font-size:13px}
   <p class="note">Il titolo del brano viene dal nome del file: «Albachiara.txt», «Albachiara.mp3» e «Albachiara.jpg» finiscono nello stesso brano. Per più immagini dello stesso brano usa «Albachiara 1.jpg», «Albachiara 2.jpg». Ogni pagina di un PDF diventa un'immagine. Audio e immagini restano salvati su questo dispositivo e non entrano nel backup.</p>
   <div class="acts"><button data-close>Chiudi</button></div>
   <input type="file" id="fTxt" accept=".txt,text/plain" multiple hidden>
-  <input type="file" id="fAud" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mid,.midi,.kar" multiple hidden>
+  <input type="file" id="fAud" multiple hidden>
   <input type="file" id="fImg" accept="image/*,application/pdf,.pdf" multiple hidden>
   <input type="file" id="fImp" accept=".json,application/json" hidden>
   <input type="file" id="fArc" hidden>
-  <input type="file" id="fOne" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.mid,.midi,.kar" hidden>
+  <input type="file" id="fOne" hidden>
   <input type="file" id="fOneImg" accept="image/*,application/pdf,.pdf" multiple hidden>
 </dialog>
 
@@ -302,7 +302,7 @@ th{color:var(--dim);font-weight:500;font-size:13px}
   <h3>Suoni MIDI (SoundFont)</h3>
   <p class="note" id="sfStat">Banco GM incluso: GeneralUser GS (si scarica una volta sola, circa 8 MB, al primo brano MIDI).</p>
   <div class="menu"><button id="sfLoad">Carica un tuo SoundFont (.sf2 / .sf3)</button><button id="sfReset">Torna al banco GM incluso</button></div>
-  <input type="file" id="fSf" accept=".sf2,.sf3,.dls" hidden>
+  <input type="file" id="fSf" hidden>
   <div class="acts"><button class="on" data-close>Fatto</button></div>
 </dialog>
 
@@ -551,7 +551,7 @@ $('bMix').onclick=openMix;
 function showMeta(g){let t=g?`Tono ${g.key||'—'} · BPM ${g.bpm||'—'}`:'Tono — · BPM —';$('sKey').textContent=t}
 /* soundfont */
 $('sfLoad').onclick=()=>{$('fSf').value='';$('fSf').click()};
-$('fSf').onchange=async()=>{const f=$('fSf').files[0];if(!f)return;const ab=await f.arrayBuffer();await DB.put('sf',ab,'user');P.sfName=f.name;saveP();sfStat();
+$('fSf').onchange=async()=>{const f=$('fSf').files[0];if(!f)return;if(!/\.(sf2|sf3|dls)$/i.test(f.name)){toast('Scegli un file .sf2, .sf3 o .dls');return}const ab=await f.arrayBuffer();await DB.put('sf',ab,'user');P.sfName=f.name;saveP();sfStat();
   if(synth){toast('Carico '+f.name+'…');try{await synth.soundBankManager.addSoundBank(ab.slice(0),'main');toast('SoundFont caricato')}catch(e){toast('SoundFont non valido')}}else toast('SoundFont salvato: verrà usato per i brani MIDI')};
 $('sfReset').onclick=async()=>{await DB.del('sf','user');P.sfName='';saveP();sfStat();if(synth){const ab=await getSF();await synth.soundBankManager.addSoundBank(ab.slice(0),'main')}toast('Banco GM incluso ripristinato')};
 function sfStat(){$('sfStat').textContent=P.sfName?'SoundFont in uso: '+P.sfName:'Banco GM incluso: GeneralUser GS (si scarica una volta sola, circa 8 MB, al primo brano MIDI).'}
@@ -744,7 +744,7 @@ $('eReset').onclick=()=>{edKT={key:0,tempo:100};renderEdKT();FXF.forEach(k=>$('e
 addEventListener('resize',()=>{if($('dEdit').open)drawWave()});
 
 $('eAudPick').onclick=()=>{$('fOne').value='';$('fOne').click()};
-$('fOne').onchange=()=>{const f=$('fOne').files[0];if(f){edAudio=f;$('eAud').textContent=f.name;W.blob=f;$('eReset').click();loadWave()}};
+$('fOne').onchange=()=>{const f=$('fOne').files[0];if(f&&!okAud(f)){toast('Questo file non è un audio o un MIDI');return}if(f){edAudio=f;$('eAud').textContent=f.name;W.blob=f;$('eReset').click();loadWave()}};
 $('eAudDel').onclick=()=>{edAudio=null;W.blob=null;$('eAud').textContent='Nessun audio';loadWave()};
 $('eSave').onclick=async()=>{
   stopPv();const old=songs.get(edId);
@@ -810,7 +810,8 @@ $('mImp').onclick=()=>{$('fImp').value='';$('fImp').click()};
 const titleOf=n=>n.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
 const findOrNew=t=>{let g=[...songs.values()].find(x=>norm(x.title)===norm(t));let made=false;if(!g){g={id:uid(),title:t,artist:'',key:'',bpm:'',speed:20,lyrics:'',hasAudio:false};songs.set(g.id,g);made=true}return[g,made]};
 $('fTxt').onchange=async()=>{let n=0;for(const f of $('fTxt').files){const[g]=findOrNew(titleOf(f.name));g.lyrics=await f.text();await DB.put('songs',g);n++}$('dFile').close();render();showSong();toast(n+' testi importati')};
-$('fAud').onchange=async()=>{let a=0,c=0;for(const f of $('fAud').files){const[g,m]=findOrNew(titleOf(f.name));m?c++:a++;await DB.put('audio',f,g.id);g.hasAudio=true;g.audioName=f.name;g.isMidi=isMidiFile(f);await DB.put('songs',g)}$('dFile').close();render();if(cur.id)loadSong(cur.id,cur.idx);toast(`Audio: ${a} abbinati, ${c} nuovi brani`)};
+const okAud=f=>isMidiFile(f)||/^audio\//.test(f.type)||/\.(mp3|wav|m4a|aac|ogg|oga|flac|aif|aiff|caf)$/i.test(f.name);
+$('fAud').onchange=async()=>{let a=0,c=0,sk=0;for(const f of $('fAud').files){if(!okAud(f)){sk++;continue}const[g,m]=findOrNew(titleOf(f.name));m?c++:a++;await DB.put('audio',f,g.id);g.hasAudio=true;g.audioName=f.name;g.isMidi=isMidiFile(f);await DB.put('songs',g)}$('dFile').close();render();if(cur.id)loadSong(cur.id,cur.idx);toast(`Audio/MIDI: ${a} abbinati, ${c} nuovi brani`+(sk?`, ${sk} file ignorati (non audio)`:''))};
 $('fImg').onchange=async()=>{const groups=new Map();const fs=[...$('fImg').files].sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true}));for(const x of await expandFiles(fs)){const t=titleOf(x.key+'.x').trim();if(!groups.has(t))groups.set(t,[]);groups.get(t).push(...x.files)}
   for(const[t,fs]of groups){const[g]=findOrNew(t);const old=g.imgCount?(await DB.get('img',g.id)||[]):[];const arr=[...old,...fs];await DB.put('img',arr,g.id);g.imgCount=arr.length;await DB.put('songs',g)}
   $('dFile').close();render();showSong();toast(`Immagini/PDF importati in ${groups.size} brani`)};
